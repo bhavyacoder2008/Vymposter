@@ -1,0 +1,37 @@
+@theme {
+  --font-arcade: "Jersey 10", monospace;
+  --color-ink: #00183e;
+  --color-cream: #fff4e6;
+  --color-sun: #ffe65a;
+  --color-ocean: #065db4;
+  --color-panel: #073567;
+  --color-depth: #001335;
+  --color-focus: #ffeb8f;
+  --color-brick: #ce4625;
+  --background-image-daylight: linear-gradient(#2388d9, #339be3 30%, #57bfef 52%, #90e6fa 76%, #b3f2fc);
+  --shadow-panel: 0 0 0 5px var(--color-depth), 0 10px 0 5px var(--color-depth);
+  --shadow-action: 0 5px 0 #f6af25;
+}
+
+@layer base {
+  @media (orientation: portrait) {
+    :root {
+      --color-sun: #ffdf23;
+      --background-image-daylight: linear-gradient(#008eed, #10aafa 23%, #5fd8ff 48%, #a3edff);
+    }
+  }
+
+  body {
+    @apply bg-ink text-cream font-arcade;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+}

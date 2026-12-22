@@ -1,0 +1,113 @@
+@media (orientation: portrait) {
+  .home {
+    --art: url("../../assets/portrait.png");
+    --logo-width: min(92cqw, 52dvh);
+    --cast-width: min(100cqw, 56.4dvh);
+    --ledge-height: 2.8dvh;
+  }
+
+  .utilities {
+    inset: 1.5dvh 4.3cqw auto;
+    justify-content: space-between;
+  }
+
+  .utilities .utility {
+    --step: max(2px, .3dvh);
+    width: clamp(44px, 6.3dvh, 11.7cqw);
+    border-radius: 19%;
+  }
+
+  .sky {
+    height: 64.4dvh;
+    --title-top: max(49px, 7.55dvh, 24dvh - 29cqw);
+    padding-top: var(--title-top);
+  }
+
+  .title-art { image-rendering: auto; }
+  .title-art::before, .title-art::after { top: 13%; }
+  .title-art::after { left: 93%; }
+  .tagline { margin-top: .15dvh; }
+  .stars {
+    inset: 0 20% auto;
+    height: calc(var(--title-top) + 1.3dvh);
+  }
+  .stars i { width: max(2px, .58cqw); }
+  .stars i:nth-child(n+37) { display: none; }
+  .stars i:nth-child(7n) { width: min(2.6cqw, 1.5dvh); }
+  .scenery .sun {
+    top: calc(100% - var(--cast-width) * .755);
+    bottom: auto;
+    width: calc(var(--cast-width) * .64);
+  }
+  .clouds {
+    width: 106%;
+    left: -3%;
+    height: calc(var(--cast-width) * .44);
+    top: calc(100% - var(--cast-width) * .87);
+  }
+  .city { height: calc(var(--cast-width) * .69); }
+  .scenery::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--cast-width) * .096);
+    background:
+      linear-gradient(#00183e 5%, #84dcff 5% 11%, #1c78c0 11% 30%, #034480 30% 45%, transparent 45% 85%, #063667 85%),
+      repeating-linear-gradient(90deg, #043d77 0 3cqw, #ffef69 3cqw 5cqw, #043d77 5cqw 7cqw);
+  }
+
+  /* Paws extend 33 units beyond the roof in the 941-wide portrait. */
+  .portrait-cast {
+    bottom: calc(var(--cast-width) * -33 / 941);
+    shape-rendering: auto;
+    image-rendering: auto;
+    overflow: visible;
+    fill: #040f2b;
+  }
+  .portrait-cast .question { transform-origin: 389px 476px; }
+  .portrait-cast .sheep-hand { transform-origin: 278px 1020px; }
+  .portrait-cast .sheep-aerial { transform-origin: 452px 790px; }
+  .portrait-cast .sheep-bell { transform-origin: 478px 1014px; }
+  .home[data-motion="true"] .portrait-cast {
+    .portrait-tail { transform-origin: 881px 975px; animation: swish 4.1s steps(5) infinite; }
+    .portrait-fox-ear { transform-origin: 143px 709px; animation: twitch 5.4s steps(2) infinite; }
+    .portrait-cat-ear { transform-origin: 842px 709px; animation: twitch 7.3s -3s steps(2) infinite; }
+  }
+
+  .sky::after {
+    background:
+      repeating-linear-gradient(90deg, #361125 0 .55cqw, transparent .55cqw 13cqw) 6cqw 0,
+      linear-gradient(#240c1d 9%, #ffdc8b 9% 19%, #ff9c49 19% 27%, #ef5623 27% 81%, #c13515 81% 88%, #321120 88%);
+  }
+  .wall {
+    padding: 6.6dvh 0 .5dvh;
+    gap: .8dvh;
+    background-size: auto, 40cqw auto;
+  }
+  .wall::before {
+    inset: 4.3dvh 0 0;
+    width: auto;
+    mask-image: none;
+    background: url("../../assets/console.svg") center / 100% 100% no-repeat;
+  }
+  .wall::after { display: none; }
+  .actions { flex-direction: column; gap: .45dvh; }
+  .actions .menu-button, .actions .menu-button:last-child {
+    width: min(83cqw, 50dvh);
+    height: 9.6dvh;
+    font-size: min(11.5cqw, 6.5dvh);
+  }
+  .actions .menu-button:last-child > span { scale: 1.04 1; }
+  .guide { min-height: 44px; font-size: min(8.1cqw, 4.6dvh); }
+  .book {
+    height: 1.28em;
+    background-size: 12.27em auto;
+    background-position: -2.94em -19.96em;
+    image-rendering: auto;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 640px) {
+  .home { --cast-width: min(100cqw, 55dvh); }
+  .wall { gap: .35dvh; }
+}

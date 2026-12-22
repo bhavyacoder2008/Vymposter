@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "./design-system/theme.css";
+@import "./design-system/controls.css";
+
+/* The visual reference in the guide is documentation, not a Tailwind template. */
+@source not "./design-system/README.md";

@@ -1,0 +1,119 @@
+.cast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--cast-width) * -0.008);
+  translate: -50% 0;
+  width: var(--cast-width);
+  max-width: none;
+  fill: #180624;
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+.cast :is([data-blink], .frog-glance, .pigeon-glance, .cat-squint) { opacity: 0; }
+.cast .fox-ear { transform-origin: 315px 402px; }
+.cast .cat-ear { transform-origin: 923px 431px; }
+.cast .cat-tail { transform-origin: 1104px 609px; }
+.cast .fox-tail { transform-origin: 188px 600px; }
+.cast :is(.fox-rays, .cat-rays, .question) {
+  fill: var(--color-ink);
+  stroke: var(--color-cream);
+  stroke-width: 3px;
+  paint-order: stroke fill;
+}
+.cast .question { transform-origin: 709px 402px; }
+.cast .sheep-hand { transform-origin: 756px 493px; }
+.cast .sheep-aerial { transform-origin: 666px 307px; }
+.cast .sheep-bell { transform-origin: 648px 485px; }
+
+.home[data-motion="true"] .cast {
+  .fox-ear { animation: twitch 5.4s steps(2) infinite; }
+  .fox-tail { animation: swish 8.8s steps(4) infinite reverse; }
+  .fox-brow-line { animation: raise-brow 5.4s steps(2) infinite; }
+  .sheep-hand { animation: wave 5.2s steps(3) infinite; }
+  .sheep-aerial { animation: antenna 5.2s steps(2) infinite; }
+  .sheep-flash { animation: beacon 2.6s steps(2) infinite; }
+  .sheep-bell { animation: jingle 5.2s steps(3) infinite; }
+  .cat-ear { animation: twitch 7.3s -3s steps(2) infinite; }
+  .cat-tail { animation: swish 4.1s steps(5) infinite; }
+  .cat-squint { animation: glance 7.3s -3s step-end infinite; }
+  .frog-glance { animation: glance 6.8s -0.8s step-end infinite; }
+  .pigeon-glance { animation: glance 4.6s -1.4s step-end infinite; }
+  .pigeon-head { animation: bob 4.6s -1.4s steps(2) infinite; }
+  .question { animation: ponder 3.7s steps(3) infinite; }
+  .fox-rays > * { animation: signal 3.3s step-end infinite; }
+  .cat-rays > * { animation: signal 4.7s step-end infinite reverse; }
+  .fox-rays, .cat-rays {
+    > :nth-child(2) { animation-delay: 110ms; }
+    > :nth-child(3) { animation-delay: 220ms; }
+  }
+}
+
+@keyframes wave {
+  0%, 7%, 36%, 100% { transform: rotate(0); }
+  12%, 23% { transform: rotate(-20deg); }
+  17%, 28% { transform: rotate(16deg); }
+  33% { transform: rotate(-6deg); }
+}
+
+@keyframes antenna {
+  0%, 9%, 40%, 100% { transform: rotate(0); }
+  14%, 25% { transform: rotate(6deg); }
+  19%, 30% { transform: rotate(-7deg); }
+  35% { transform: rotate(3deg); }
+}
+
+@keyframes beacon {
+  0%, 18%, 100% { opacity: 0; }
+  5%, 12% { opacity: 1; }
+}
+
+@keyframes jingle {
+  0%, 11%, 43%, 100% { transform: rotate(0); }
+  16%, 27% { transform: rotate(10deg); }
+  21%, 32% { transform: rotate(-10deg); }
+  38% { transform: rotate(4deg); }
+}
+
+@keyframes signal {
+  0%, 42% { opacity: 0; transform: translate(-4px, 3px); }
+  4%, 34% { opacity: 1; transform: translate(0); }
+  10% { opacity: 1; transform: translate(5px, -4px); }
+}
+
+@keyframes ponder {
+  0%, 8%, 70%, 100% { opacity: 0; transform: translateY(4px) scale(0.5); }
+  9% { opacity: 1; transform: translateY(4px) scale(0.65); }
+  16% { opacity: 1; transform: translateY(-4px) scale(1.08); }
+  23% { opacity: 1; transform: translateY(0) scale(1); }
+  51% { opacity: 1; transform: translateY(-10px) rotate(7deg); }
+  62% { opacity: 1; transform: translateY(-6px) rotate(3deg); }
+}
+
+@keyframes twitch {
+  0%, 15%, 29%, 100% { transform: rotate(0); }
+  19% { transform: rotate(-7deg); }
+  23% { transform: rotate(3deg); }
+}
+
+@keyframes raise-brow {
+  0%, 12%, 38%, 100% { transform: translateY(0); }
+  16%, 34% { transform: translateY(-8px); }
+}
+
+@keyframes swish {
+  0%, 20%, 91%, 100% { transform: rotate(0); }
+  48% { transform: rotate(9deg); }
+  75% { transform: rotate(-5deg); }
+}
+
+@keyframes glance {
+  0%, 37%, 100% { opacity: 0; }
+  18% { opacity: 1; }
+}
+
+@keyframes bob {
+  0%, 8%, 18%, 27%, 38%, 100% { transform: translate(0); }
+  13% { transform: translate(-5px, 7px); }
+  32% { transform: translate(-3px, 5px); }
+}

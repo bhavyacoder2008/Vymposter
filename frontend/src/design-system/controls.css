@@ -1,0 +1,38 @@
+@layer components {
+  .utility {
+    --step: 2px;
+    width: 44px;
+    aspect-ratio: 1;
+    color: #fff7e7;
+    background: var(--color-ink);
+    border: var(--step) solid #a7ecff;
+    border-radius: 15%;
+    box-shadow: 0 0 0 var(--step) var(--color-ink), 0 calc(2 * var(--step)) var(--color-ink);
+    display: grid;
+    place-items: center;
+  }
+
+  .utility svg { width: 70%; shape-rendering: crispEdges; }
+  .utility:hover { background: var(--color-ocean); }
+  .utility:active { translate: 0 3px; }
+
+  .menu-button {
+    width: min(100%, 20rem);
+    height: 5rem;
+    font-size: 2.75rem;
+  }
+
+  .menu-button > span {
+    letter-spacing: .024em;
+    -webkit-text-stroke: .018em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-motion="true"] .menu-button span svg { animation: cursor-hop 1.7s steps(3) infinite; }
+    [data-motion="true"] .arcade-action { transition: translate 100ms ease-out, filter 100ms; }
+    [data-motion="true"] .arcade-action:hover { translate: 0 -3px; }
+    [data-motion="true"] .arcade-action:active { translate: 0 3px; }
+  }
+}
+
+@keyframes cursor-hop { 50% { translate: .08em 0; } }

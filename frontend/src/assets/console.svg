@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 941 522" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="panel" x2="0" y2="1">
+      <stop stop-color="#001a43"/>
+      <stop offset=".6" stop-color="#002b60"/>
+      <stop offset="1" stop-color="#001a40"/>
+    </linearGradient>
+    <g id="bolt" stroke="#000c27" stroke-width="5">
+      <path fill="#ffad00" d="M-6-12H6L13-5V6L6 14H-6L-13 6V-5Z"/>
+      <path fill="#ffdc32" stroke="#fff3ad" stroke-width="3" d="M-8 1V-4L-4-8H4L8-4V1L4 5H-4Z"/>
+    </g>
+    <g id="corner">
+      <path d="M0 40L40 0H81V29L44 68V110H0Z" fill="#000e2e"/>
+      <path d="M9 40L42 8H75V26L34 66V114H9Z" fill="#074987"/>
+      <path d="M10 42L43 10H74" stroke="#52c9ff" fill="none" stroke-width="4"/>
+      <use href="#bolt" x="40" y="36"/>
+    </g>
+    <g id="side">
+      <path fill="#07589e" d="M9 97H34V415H9Z"/>
+      <path stroke="#32dbfa" stroke-width="5" d="M35 66V455"/>
+      <use href="#corner"/>
+      <use href="#corner" transform="translate(0 518) scale(1 -1)"/>
+      <use href="#bolt" x="24" y="184"/>
+      <use href="#bolt" x="24" y="350"/>
+      <path stroke="#226da0" stroke-width="21" stroke-linecap="round" d="M94 405H162M94 428H162M94 451H162"/>
+      <path stroke="#000d27" stroke-width="13" stroke-linecap="round" d="M90 405H166M90 428H166M90 451H166"/>
+    </g>
+  </defs>
+  <path fill="#000c28" d="M0 40L40 0H901L941 40V522H0Z"/>
+  <path fill="url(#panel)" d="M40 65L80 20H861L901 65V451L861 500H80L40 451Z"/>
+  <path stroke="#13d6fb" stroke-width="7" d="M76 10H865M76 496H865"/>
+  <path stroke="#82f2ff" stroke-width="3" d="M76 8H865M76 494H865"/>
+  <path stroke="#053879" stroke-width="11" d="M76 506H865"/>
+  <use href="#side"/>
+  <use href="#side" transform="translate(941 0) scale(-1 1)"/>
+</svg>

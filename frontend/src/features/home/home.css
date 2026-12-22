@@ -1,0 +1,171 @@
+.home {
+  --art: url("../../assets/daylight.png");
+  --cast-width: min(96cqw, 152dvh);
+  --logo-width: min(57cqw, 95dvh);
+  --trim: min(100cqw, 177.78dvh);
+  --ledge-height: 4.5dvh;
+  container-type: inline-size;
+  background: var(--color-brick);
+}
+
+@media (min-width: 64rem) and (orientation: landscape) {
+  /* The SVG has transparent margins on both sides of the lineup. */
+  .home { --cast-width: min(104cqw, 166dvh); }
+}
+
+.sky {
+  height: 72dvh;
+  padding-top: 13dvh;
+  background: var(--background-image-daylight);
+}
+
+.scenery svg { position: absolute; bottom: 0; shape-rendering: crispEdges; }
+.stars { position: absolute; inset: 0 0 28%; }
+.stars i {
+  position: absolute;
+  width: clamp(2px, .18cqw, 4px);
+  aspect-ratio: 1;
+  background: #fff;
+}
+.stars i:nth-child(3n) { background: #ccf5ff; }
+.stars i:nth-child(7n) {
+  width: clamp(8px, 1cqw, 20px);
+  background: #fff9d9;
+  clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%);
+}
+
+.sun {
+  left: 50%;
+  translate: -50%;
+  width: min(36cqw, 45dvh);
+  filter: drop-shadow(0 0 3cqw #fff79155);
+}
+.clouds { width: 100%; height: 67%; }
+.city { width: 100%; height: min(23cqw, 31dvh); }
+
+.book, .wall::before, .wall::after {
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.title-art {
+  position: relative;
+  width: var(--logo-width);
+  aspect-ratio: 1200 / 250;
+  image-rendering: pixelated;
+}
+
+.title-art::before, .title-art::after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  left: 4.1%;
+  width: 4.3%;
+  aspect-ratio: 1;
+  background: #fffce8;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+}
+.title-art::after { left: 92.3%; }
+
+.tagline {
+  position: relative;
+  margin-top: 1.4dvh;
+  line-height: 1;
+  font-size: calc(var(--logo-width) * 0.071);
+  letter-spacing: .045em;
+  color: var(--color-ink);
+  text-shadow: 0 .035em #17477855;
+}
+
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--ledge-height);
+  z-index: 1;
+  background:
+    repeating-linear-gradient(90deg, var(--color-ink) 0 .3dvh, transparent .3dvh 13dvh),
+    linear-gradient(var(--color-ink) 8%, #ffcf8c 8% 17%, #ffa65a 17% 24%, #ed672d 24% 82%, #cd4017 82% 88%, var(--color-ink) 88%);
+}
+
+.cast { z-index: 2; }
+
+.utilities .utility {
+  --step: max(2px, 0.27cqw);
+  width: clamp(38px, 6.8dvh, 68px);
+}
+
+.wall {
+  background: linear-gradient(#721b11 var(--ledge-height), transparent calc(var(--ledge-height) + 1.5cqw)),
+    url("../../assets/bricks.svg") center var(--ledge-height) / 15.3cqw auto;
+  padding-top: 7dvh;
+  gap: 1dvh;
+}
+
+.wall::before, .wall::after {
+  content: "";
+  position: absolute;
+  top: var(--ledge-height);
+  bottom: 0;
+  /* Window and pipe details at the outer edges of the 1672 × 941 art. */
+  width: calc(var(--trim) * 213 / 1672);
+  /* Continue the downpipes below the illustration on taller screens. */
+  background-image: var(--art), linear-gradient(90deg, var(--color-ink) 20%, #b4c2d6 20% 62%, #7789a5 62% 80%, var(--color-ink) 80%);
+  background-size: var(--trim) auto, 10% 100%;
+  background-position: left calc(var(--trim) * -720 / 1672), 88% top;
+  mask-image: linear-gradient(to right, black 93%, transparent);
+}
+
+.wall::before { left: 0; }
+.wall::after {
+  right: 0;
+  background-position: right calc(var(--trim) * -720 / 1672), 23% top;
+  mask-image: linear-gradient(to left, black 92%, transparent);
+}
+
+.actions { gap: 1.2cqw; }
+.actions .menu-button {
+  width: min(34cqw, 48dvh);
+  height: min(9cqw, 12dvh);
+  font-size: min(4.8cqw, 6.8dvh);
+}
+
+.actions .menu-button:last-child { width: min(30cqw, 42dvh); }
+.actions .menu-button:last-child > span { scale: 1.1 1; }
+.guide {
+  font-size: min(4.2cqw, 5.4dvh);
+  letter-spacing: 0.03em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .1em var(--color-ink);
+  text-shadow: 0 .1em var(--color-ink);
+}
+.book {
+  width: 1.8em;
+  height: 1.2em;
+  background-image: var(--art);
+  background-size: 32.7em auto;
+  background-position: -13.12em -16.88em;
+  clip-path: polygon(0 15%, 14% 15%, 14% 0, 86% 0, 86% 15%, 100% 15%, 100% 95%, 60% 95%, 60% 100%, 40% 100%, 40% 95%, 0 95%);
+}
+
+.home[data-motion="true"] {
+  .title-art::before { animation: sparkle 4.6s steps(5) infinite; }
+  .title-art::after { animation: sparkle 4.6s -2s steps(5) infinite; }
+  .stars i { animation-name: twinkle; animation-iteration-count: infinite; animation-timing-function: steps(6); }
+  .sun { animation: glow 8s ease-in-out infinite alternate; }
+  .lamp { animation-name: light; animation-iteration-count: infinite; animation-duration: 12s; animation-timing-function: step-end; }
+  .cloud-bank { animation: drift 32s linear infinite alternate; }
+}
+
+@keyframes sparkle {
+  0%, 72%, 100% { scale: 0.4; opacity: 0; }
+  85% { scale: 1.35; opacity: 1; }
+}
+@keyframes twinkle {
+  0%, 100% { scale: .65; opacity: .2; }
+  44% { scale: 1.25; opacity: 1; }
+  63% { scale: 1; opacity: .7; }
+}
+@keyframes glow { to { opacity: .82; } }
+@keyframes light { 0%, 40% { opacity: 0; } 18%, 71% { opacity: 1; } }
+@keyframes drift { from { transform: translateX(-35px); } to { transform: translateX(48px); } }
