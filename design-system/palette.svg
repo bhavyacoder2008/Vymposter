@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 732 294" width="732" height="294" role="img" aria-labelledby="title">
+  <title id="title">Vymposter interface colors</title>
+  <defs>
+    <path id="tile" d="M8 0H220V4H224V8H228V74H224V78H220V82H8V78H4V74H0V8H4V4H8Z"/>
+  </defs>
+  <g font-family="Arial, sans-serif">
+    <g transform="translate(12 12)">
+      <use xlink:href="#tile" fill="#00183E" />
+      <g fill="#FFF4E6">
+        <text x="16" y="34" font-size="21" font-weight="bold">Ink</text>
+        <text x="16" y="62" font-size="18" font-family="monospace">#00183E</text>
+      </g>
+    </g>
+    <g transform="translate(252 12)">
+      <use xlink:href="#tile" fill="#001335" />
+      <g fill="#FFF4E6">
+        <text x="16" y="34" font-size="21" font-weight="bold">Depth</text>
+        <text x="16" y="62" font-size="18" font-family="monospace">#001335</text>
+      </g>
+    </g>
+    <g transform="translate(492 12)">
+      <use xlink:href="#tile" fill="#073567" />
+      <g fill="#FFF4E6">
+        <text x="16" y="34" font-size="21" font-weight="bold">Panel</text>
+        <text x="16" y="62" font-size="18" font-family="monospace">#073567</text>
+      </g>
+    </g>
+    <g transform="translate(12 106)">
+      <use xlink:href="#tile" fill="#065DB4" />
+      <g fill="#FFFFFF">
+        <text x="16" y="34" font-size="21" font-weight="bold">Ocean</text>
+        <text x="16" y="62" font-size="18" font-family="monospace">#065DB4</text>
+      </g>
+    </g>
+    <g transform="translate(252 106)">
+      <use xlink:href="#tile" fill="#FFE65A" />
+      <g fill="#00183E">
+        <text x="16" y="34" font-size="21" font-weight="bold">Sun</text>
+        <text x="16" y="62" font-size="18" font-family="monospace">#FFE65A</text>
+      </g>
+    </g>
+    <g transform="translate(492 106)">
+      <use xlink:href="#tile" fill="#FFDF23" />
+      <g fill="#00183E">
+        <text x="16" y="34" font-size="21" font-weight="bold">Sun · Portrait</text>
+        <text x="16" y="62" font-size="18" font-family="monospace">#FFDF23</text>
+      </g>
+    </g>
+    <g transform="translate(12 200)">
+      <use xlink:href="#tile" fill="#FFF4E6" />
+      <g fill="#00183E">
+        <text x="16" y="34" font-size="21" font-weight="bold">Cream</text>
+        <text x="16" y="62" font-size="18" font-family="monospace">#FFF4E6</text>
+      </g>
+    </g>
+    <g transform="translate(252 200)">
+      <use xlink:href="#tile" fill="#FFEB8F" />
+      <g fill="#00183E">
+        <text x="16" y="34" font-size="21" font-weight="bold">Focus</text>
+        <text x="16" y="62" font-size="18" font-family="monospace">#FFEB8F</text>
+      </g>
+    </g>
+    <g transform="translate(492 200)">
+      <use xlink:href="#tile" fill="#CE4625" />
+      <g fill="#FFFFFF">
+        <text x="16" y="34" font-size="21" font-weight="bold">Brick</text>
+        <text x="16" y="62" font-size="18" font-family="monospace">#CE4625</text>
+      </g>
+    </g>
+  </g>
+</svg>

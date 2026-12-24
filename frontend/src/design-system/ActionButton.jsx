@@ -4,7 +4,7 @@ export default function ActionButton({ type = 'button', className = '', ...props
     <button
       type={type}
       {...props}
-      className={`w-full bg-sun py-2 text-3xl text-ink shadow-action hover:brightness-110 ${className}`}
+      className={`action-button w-full bg-sun py-2 text-3xl text-ink shadow-action hover:brightness-110 ${className}`}
     />
   )
 }

@@ -89,6 +89,50 @@ async function checkMotion(page) {
   await expect.poll(animations).toEqual([])
 }
 
+async function checkRoomConsole(page, dialog) {
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [[1280, 720], [390, 844], [320, 568], [640, 360]]) {
+    await page.setViewportSize({ width, height })
+    const fits = await dialog.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)
+    expect(fits, `console at ${width} × ${height}`).toBe(true)
+    await expect(dialog.getByRole('button', { name: 'Preview Room' })).toBeInViewport({ ratio: .99 })
+  }
+}
+
+test('the Create Room console fits the viewport and supports keyboard selection', async ({ page }) => {
+  const create = page.getByRole('button', { name: 'Create Room' })
+  await create.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Create Room' })
+  await expect(dialog.getByRole('textbox')).toHaveCount(0)
+  await checkRoomConsole(page, dialog)
+  await dialog.getByRole('button', { name: 'Close' }).press('Tab')
+  await expect(dialog.getByRole('radio', { name: '5' })).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(dialog.getByRole('radio', { name: '3' })).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(create).toBeFocused()
+})
+
+test('the Join Room console keeps the code visible and reserves its outline for keyboard focus', async ({ page }) => {
+  await page.getByRole('button', { name: 'Join Room' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Join Room' })
+  const code = dialog.getByRole('textbox', { name: 'Room code' })
+  await code.hover()
+  await expect(code).toHaveCSS('outline-style', 'none')
+  await code.click()
+  await expect(code).toBeFocused()
+  await expect(code).toHaveCSS('outline-style', 'none')
+  await code.fill('WWWWWWWWWWWW')
+  await checkRoomConsole(page, dialog)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect(code).toHaveValue('WWWWWWWWWWWW')
+  expect(await code.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await code.press('Tab')
+  await page.keyboard.press('Shift+Tab')
+  await expect(code).toBeFocused()
+  await expect(code).toHaveCSS('outline-style', 'solid')
+})
+
 test('rotating the phone keeps the active form and switches the lineup', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.portrait-cast')).toBeVisible()
@@ -97,33 +141,35 @@ test('rotating the phone keeps the active form and switches the lineup', async (
   const createBox = await create.boundingBox()
   expect((await join.boundingBox()).y).toBeGreaterThan(createBox.y + createBox.height)
   await create.click()
-  await page.getByLabel('Display name').fill('Sheep')
+  const seven = page.getByRole('radio', { name: '7' })
+  await page.getByText('7', { exact: true }).click()
   await page.setViewportSize({ width: 844, height: 390 })
   await expect(page.locator('.portrait-cast')).toHaveCount(0)
-  await expect(page.getByLabel('Display name')).toHaveValue('Sheep')
+  await expect(seven).toBeChecked()
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.portrait-cast')).toBeVisible()
-  await expect(page.getByLabel('Display name')).toHaveValue('Sheep')
+  await expect(seven).toBeChecked()
 })
 
-test('room previews validate inputs and respect the selected match length', async ({ page }) => {
+test('room previews need only a round count or a valid room code', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Create Room' }).click()
   await expect(page.getByRole('radio', { name: '5' })).toBeChecked()
-  await page.getByLabel('Display name').fill('   ')
-  await page.getByRole('button', { name: 'Preview Room' }).click()
-  await expect(page.getByLabel('Display name')).toBeVisible()
-  await page.getByLabel('Display name').fill('Fox')
   await page.getByText('7', { exact: true }).click()
   await page.getByRole('button', { name: 'Preview Room' }).click()
-  await expect(page.getByRole('status')).toContainText('Fox · Host · 7 rounds')
+  await expect(page.getByRole('status')).toContainText('Host · 7 rounds')
+  await expect(page.getByRole('status')).toContainText('random animal name')
   await page.getByRole('button', { name: 'Back to Menu' }).click()
 
   await page.getByRole('button', { name: 'Join Room' }).click()
-  await page.getByLabel('Display name').fill('Owl')
+  await expect(page.getByRole('textbox')).toHaveCount(1)
+  await page.getByLabel('Room code').fill('   ')
+  await page.getByRole('button', { name: 'Preview Room' }).click()
+  await expect(page.getByLabel('Room code')).toBeVisible()
   await page.getByLabel('Room code').fill('abc123')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toContainText('ABC123')
+  await expect(page.getByRole('status')).toContainText('random animal name')
   await expect(page.getByRole('status')).toContainText('Local preview')
 })
 

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="540" viewBox="0 0 600 540" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="panel" r=".7">
+      <stop stop-color="#042f5d"/>
+      <stop offset="1" stop-color="#00234c"/>
+    </radialGradient>
+    <linearGradient id="rail" x2="0" y2="1">
+      <stop stop-color="#70ccff"/>
+      <stop offset=".07" stop-color="#0c98d2"/>
+      <stop offset=".4" stop-color="#064779"/>
+      <stop offset="1" stop-color="#035281"/>
+    </linearGradient>
+    <linearGradient id="trim" x2="0" y2="1">
+      <stop stop-color="#67e7ff"/>
+      <stop offset=".18" stop-color="#16cfff"/>
+      <stop offset=".6" stop-color="#62eaff"/>
+      <stop offset="1" stop-color="#21cef9"/>
+    </linearGradient>
+    <g id="corner">
+      <path fill="#001438" d="M4 26L23 7H56L24 51H14V68H4Z"/>
+      <path fill="#065488" d="M5 26L23 8H54L24 46H17V70H5Z"/>
+      <path fill="#73d4ff" d="M5 26L23 8H51V14H23L9 28V35H5Z"/>
+      <path fill="#000c22" d="M14 22L21 14H31L38 21V29L31 37H21L14 31Z"/>
+      <path fill="#e88300" d="M18 22L23 17H29L34 22V28L29 33H23L18 28Z"/>
+      <path fill="#ffd72a" d="M18 22L23 17H29L34 22V26L29 30H22L18 26Z"/>
+      <path fill="#fff8ad" d="M18 22L23 17H29L33 21H24L20 25H18Z"/>
+    </g>
+    <g id="side">
+      <use href="#corner"/>
+      <use href="#corner" transform="translate(0 540) scale(1 -1)"/>
+      <path fill="#001438" d="M17 44H23L50 15H55L25 51H17Z"/>
+      <path fill="#49deff" d="M12 70H16V44H20V41H12Z"/>
+      <path fill="#75f1ff" d="M12 490H17V493L20 492L48 520H57V524H46L19 496H12Z"/>
+    </g>
+  </defs>
+  <path fill="#000d25" d="M0 24L22 2H578L600 24V516L578 538H22L0 516Z"/>
+  <path fill="url(#rail)" d="M5 26L23 8H577L595 26V514L577 532H23L5 514Z"/>
+  <path fill="#001432" stroke="url(#trim)" stroke-width="4" d="M14 48L46 13H554L586 48V490L550 522H50L14 490Z"/>
+  <path fill="url(#panel)" d="M18 49L49 18H551L582 49V489L548 516H52L18 489Z"/>
+  <use href="#side"/>
+  <use href="#side" transform="translate(600 0) scale(-1 1)"/>
+</svg>

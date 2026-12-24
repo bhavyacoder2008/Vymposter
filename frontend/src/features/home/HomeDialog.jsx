@@ -10,8 +10,10 @@ const titles = {
 }
 
 export default function HomeDialog({ panel, settings, onSettingsChange, onClose }) {
+  const isRoom = panel === 'create' || panel === 'join'
+
   return (
-    <Dialog title={titles[panel]} onClose={onClose}>
+    <Dialog title={titles[panel]} variant={isRoom ? 'console' : 'standard'} onClose={onClose}>
       {panel === 'help' && (
         <div className="space-y-4 font-sans text-base leading-snug">
           <p>Gather 3–8 friends. One AI joins you in disguise. Everyone gets a new alias each round.</p>
@@ -43,7 +45,7 @@ export default function HomeDialog({ panel, settings, onSettingsChange, onClose 
           </label>
         </div>
       )}
-      {(panel === 'create' || panel === 'join') && <RoomForm mode={panel} onClose={onClose} />}
+      {isRoom && <RoomForm mode={panel} onClose={onClose} />}
     </Dialog>
   )
 }
