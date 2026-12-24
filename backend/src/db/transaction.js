@@ -1,19 +1,19 @@
 export async function transaction(pool, work) {
-  const client = await pool.connect()
-  let discard = false
+  const client = await pool.connect();
+  let discard = false;
   try {
-    await client.query('BEGIN')
-    const result = await work(client)
-    await client.query('COMMIT')
-    return result
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
   } catch (error) {
     try {
-      await client.query('ROLLBACK')
+      await client.query('ROLLBACK');
     } catch {
-      discard = true
+      discard = true;
     }
-    throw error
+    throw error;
   } finally {
-    client.release(discard)
+    client.release(discard);
   }
 }

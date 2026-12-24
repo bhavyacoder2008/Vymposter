@@ -1,19 +1,19 @@
+import { deleteExpiredRooms } from '../repositories/room.repository.js';
+import { deleteExpiredSessions } from '../repositories/session.repository.js';
+
 export async function removeExpired(pool) {
-  // The schema cascades room deletion to its participants and round data.
-  await pool.query('DELETE FROM rooms WHERE expires_at <= now()')
-  await pool.query(`
-    DELETE FROM sessions s WHERE expires_at <= now()
-    AND NOT EXISTS (SELECT 1 FROM participants WHERE session_id = s.id)
-  `)
+  // Delete rooms first so their participants release references to expired sessions.
+  await deleteExpiredRooms(pool);
+  await deleteExpiredSessions(pool);
 }
 
 export function startCleanup(pool) {
   const timer = setInterval(async () => {
     try {
-      await removeExpired(pool)
+      await removeExpired(pool);
     } catch (error) {
-      console.error('Expiry cleanup failed', error.code ?? error.name)
+      console.error('Expiry cleanup failed', error.code ?? error.name);
     }
-  }, 60_000)
-  return timer.unref()
+  }, 60_000);
+  return timer.unref();
 }

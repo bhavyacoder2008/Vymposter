@@ -34,6 +34,17 @@ Run `npm run dev` for automatic restarts or `npm start` for a normal start. The 
 - [Health](http://localhost:3000/api/v1/health) checks whether Express is responding.
 - [Readiness](http://localhost:3000/api/v1/ready) checks the PostgreSQL connection with `SELECT 1`. It returns HTTP 503 while the database is unavailable.
 
+## Backend structure
+
+[`server.js`](backend/server.js) loads configuration, creates the PostgreSQL pool, and starts the API and expiry timer. [`createApp(pool)`](backend/src/app.js) wires up Express so tests can supply an isolated database or a test double.
+
+To follow a join request through `backend/src/`, start with `POST /api/v1/rooms/:code/join`.
+
+1. [Room routes](backend/src/routes/room.routes.js) select the handler. [Middleware](backend/src/middlewares/) checks the origin, reads the guest cookie, and limits admission attempts. [Room validators](backend/src/validators/room.validator.js) normalize the code and validate the body with Zod.
+2. The [room controller](backend/src/controllers/room.controller.js) passes the token, room code, and display name to the [room service](backend/src/services/room.service.js).
+3. The service opens a [transaction](backend/src/db/transaction.js), renews and locks the guest session, then locks the room before checking the roster. [Repositories](backend/src/repositories/) run the SQL on the same database connection.
+4. The [room view](backend/src/views/room.view.js) selects the fields the guest can see. The controller sends the cookie and response after commit. If an operation fails, the transaction rolls back and [error middleware](backend/src/middlewares/errors.js) formats the response.
+
 ## Guest sessions and rooms
 
 Call `POST /api/v1/sessions` first. Keep the returned HTTP-only cookie for subsequent requests. Separate browsers or separate cookie jars represent different guests. Send JSON bodies with `Content-Type: application/json`.
