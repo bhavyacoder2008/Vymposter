@@ -1,0 +1,20 @@
+INSERT INTO prompts (mode, text) VALUES
+    ('confession', 'What is the silliest thing you have done to impress someone?'),
+    ('confession', 'When did you pretend to understand something and get caught?'),
+    ('confession', 'What tiny mistake did you spend way too long trying to hide?'),
+    ('confession', 'What is your most dramatic reaction to a harmless insect?'),
+    ('confession', 'What is the worst excuse you have made for being late?'),
+    ('confession', 'What is something you believed for years because a friend told you?'),
+    ('situation', 'A friend sends you a screenshot of them gossiping about you. What do you reply?'),
+    ('situation', 'You wave back at someone who was waving at the person behind you. What now?'),
+    ('situation', 'Your mic was on for the last minute. What did everyone hear?'),
+    ('situation', 'You get a text from yourself tomorrow saying "do not open it". What is it?'),
+    ('situation', 'A stranger hands you a trophy and asks for a speech. What do you say?'),
+    ('situation', 'You walk into the wrong birthday party and everyone cheers. What is your next move?'),
+    ('chaos', 'Convince us that a ceiling fan is a surveillance device.'),
+    ('chaos', 'Give a pigeon a convincing reason to pay rent.'),
+    ('chaos', 'Write a breakup text to your alarm clock.'),
+    ('chaos', 'Explain why socks disappear in the laundry without blaming the machine.'),
+    ('chaos', 'You are a spoon on trial for stealing soup. Defend yourself.'),
+    ('chaos', 'Pitch a new Olympic sport that can be played entirely from bed.')
+ON CONFLICT (text) DO NOTHING;
