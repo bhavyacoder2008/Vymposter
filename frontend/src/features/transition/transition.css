@@ -1,0 +1,85 @@
+.animal-reveal {
+  background: linear-gradient(#35b5fc, #5bdbfb 52%, #8af4fa);
+  font-size: min(6.8dvh, 9vw);
+  gap: 1.1dvh;
+  padding-bottom: 1dvh;
+  letter-spacing: .05em;
+  -webkit-text-stroke: .018em;
+}
+
+.reveal-portrait {
+  width: min(34dvh, 54vw);
+  aspect-ratio: 1;
+  margin-bottom: 2.1dvh;
+}
+
+.reveal-portrait img { image-rendering: pixelated; }
+
+.animal-reveal h1 {
+  font-size: min(17.8dvh, 15vw);
+  letter-spacing: .043em;
+  -webkit-text-stroke: .022em;
+  line-height: .8;
+  white-space: nowrap;
+}
+
+.reveal-timer {
+  width: min(14.3dvh, 23vw);
+  aspect-ratio: 1;
+  margin-top: .55dvh;
+  font-size: min(11.3dvh, 17vw);
+  letter-spacing: normal;
+}
+
+.timer-progress { stroke-dashoffset: var(--elapsed); }
+.reveal-city { height: min(17dvh, 16vw); }
+
+.reveal-cloud { position: absolute; }
+.reveal-sky .west { width: 24%; left: -5%; top: 14%; }
+.reveal-sky .east { width: 22%; right: -5%; top: 24%; }
+.reveal-sky .west-small { width: 10%; left: 9%; top: 39%; }
+.reveal-sky .east-small { width: 10%; right: 7%; top: 50%; }
+
+.reveal-sky i {
+  position: absolute;
+  left: 27%;
+  top: 8%;
+  width: min(3.6dvh, 4vw);
+  aspect-ratio: 1;
+  background: white;
+  clip-path: polygon(40% 0,60% 0,60% 25%,75% 25%,75% 40%,100% 40%,100% 60%,75% 60%,75% 75%,60% 75%,60% 100%,40% 100%,40% 75%,25% 75%,25% 60%,0 60%,0 40%,25% 40%,25% 25%,40% 25%);
+}
+
+.reveal-sky i + i { left: 70%; top: 26%; width: min(2.8dvh, 3.5vw); }
+
+@media (max-aspect-ratio: 7/4) {
+  .reveal-sky .east-small { top: 67%; }
+}
+
+@media (orientation: portrait) {
+  .animal-reveal { gap: 3dvh; }
+  .reveal-sky .west { width: 42%; left: -13%; top: 9%; }
+  .reveal-sky .east { width: 37%; right: -17%; top: 17%; }
+  .reveal-sky .west-small { width: 18%; left: -3%; top: 42%; }
+  .reveal-sky .east-small { width: 21%; right: -4%; top: 72%; }
+  .reveal-sky i { left: 41%; top: 7%; }
+  .reveal-sky i + i { left: 83%; top: 35%; }
+  .reveal-city { height: 10dvh; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animal-reveal[data-motion="true"] {
+    .reveal-cloud { animation: reveal-drift 19s linear infinite alternate; }
+    .reveal-sky .east, .reveal-sky .west-small { animation-direction: alternate-reverse; }
+    .reveal-sky i { animation: twinkle 2.8s steps(5) infinite; }
+    .reveal-sky i + i { animation-delay: -1.5s; }
+    .timer-progress { animation: drain 1s steps(24) forwards; }
+  }
+}
+
+@keyframes reveal-drift {
+  from { translate: -2vw; }
+  to { translate: 2vw; }
+}
+
+@keyframes drain { to { stroke-dashoffset: calc(var(--elapsed) + 1); } }

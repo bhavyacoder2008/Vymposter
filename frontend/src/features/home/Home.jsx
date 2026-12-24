@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
+import { loadPreferences } from '../../preferences.js'
 import artwork from '../../assets/daylight.png'
 import portraitArt from '../../assets/portrait.png'
 import HomeDialog from './HomeDialog.jsx'
@@ -22,15 +23,6 @@ function mediaPreference(query) {
 
 const reducedMotion = mediaPreference('(prefers-reduced-motion: reduce)')
 const portraitMode = mediaPreference('(orientation: portrait)')
-
-function loadPreferences() {
-  const defaults = { volume: 50, muted: false, motion: true }
-  try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem('vymposter.settings')) }
-  } catch {
-    return defaults
-  }
-}
 
 export default function Home() {
   const [panel, setPanel] = useState(null)
