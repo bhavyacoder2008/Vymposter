@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from './api.js'
+import { http } from './http.js'
 
 export function useRoom(code) {
   const [room, setRoom] = useState(null)
@@ -18,7 +18,7 @@ export function useRoom(code) {
       setStatus('reconnecting')
       // Browsers hide an upgrade rejection's HTTP status. Check membership before retrying.
       try {
-        await api('/rooms/' + code, { signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]) })
+        await http.get('/rooms/' + code, { signal, timeout: 4000 })
       } catch (error) {
         if ([400, 401, 403, 404].includes(error.status)) return setStatus('closed')
       }

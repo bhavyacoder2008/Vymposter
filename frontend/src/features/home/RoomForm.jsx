@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ActionButton, ChoiceGroup, TextField } from '../../design-system'
-import { api, errorMessage } from '../room/api.js'
+import { http, errorMessage } from '../room/http.js'
 
 export default function RoomForm({ mode }) {
   const creating = mode === 'create'
@@ -26,7 +26,7 @@ export default function RoomForm({ mode }) {
     controller.current = new AbortController()
     const signal = AbortSignal.any([controller.current.signal, AbortSignal.timeout(10000)])
     try {
-      const session = await api('/sessions', { method: 'POST', signal })
+      const { data: session } = await http.post('/sessions', undefined, { signal })
       if (session.roomCode) {
         if (session.roomCode === code) return navigate('/room/' + code)
         setCurrentRoom(session.roomCode)
@@ -34,10 +34,10 @@ export default function RoomForm({ mode }) {
       }
       const path = creating ? '/rooms' : '/rooms/' + code + '/join'
       const body = creating ? { displayName, rounds: Number(data.get('rounds')) } : { displayName }
-      const room = await api(path, { method: 'POST', body, signal })
+      const { data: room } = await http.post(path, body, { signal })
       navigate('/room/' + room.code)
     } catch (error) {
-      if (error.name !== 'AbortError') setError(errorMessage(error))
+      if (signal.reason?.name !== 'AbortError') setError(errorMessage(error))
     } finally {
       setPending(false)
     }

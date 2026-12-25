@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ActionButton } from '../../design-system'
 import Skyline from '../home/Skyline.jsx'
-import { api, errorMessage } from './api.js'
+import { http, errorMessage } from './http.js'
 import { useRoom } from './useRoom.js'
 import './room.css'
 
@@ -60,9 +60,9 @@ function Lobby({ code }) {
     setBusy(true)
     setError('')
     try {
-      await api('/rooms/' + code + action, rounds
-        ? { method: 'PATCH', body: { rounds } }
-        : { method: 'POST' })
+      const path = '/rooms/' + code + action
+      if (rounds) await http.patch(path, { rounds })
+      else await http.post(path)
       if (action === '/leave') navigate('/', { replace: true })
     } catch (error) {
       setError(errorMessage(error))
