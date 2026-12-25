@@ -15,10 +15,14 @@ export const validateCreateRoom = validateBody(z.strictObject({ displayName, rou
 export const validateJoinRoom = validateBody(z.strictObject({ displayName }));
 export const validateRoomSettings = validateBody(z.strictObject({ rounds }));
 
-export function validateRoomCode(req, res, next, code) {
-  if (!/^[a-zA-Z0-9]{6}$/.test(code)) {
+export function parseRoomCode(code) {
+  if (typeof code !== 'string' || !/^[a-zA-Z0-9]{6}$/.test(code)) {
     throw new ApiError(400, 'INVALID_CODE', 'Enter a six-character room code.');
   }
-  req.params.code = code.toUpperCase();
+  return code.toUpperCase();
+}
+
+export function validateRoomCode(req, res, next, code) {
+  req.params.code = parseRoomCode(code);
   next();
 }

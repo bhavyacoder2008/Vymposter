@@ -102,6 +102,11 @@
   text-indent: .25em;
 }
 .console-form .field-control input:focus::placeholder { opacity: 0; }
+.console-form .field-control input[name="displayName"] {
+  font: 500 clamp(1rem, 4cqw, 1.5rem)/1 var(--font-sans);
+  letter-spacing: normal;
+}
+.console-form .text-field .field-control { margin-top: 1.5cqw; }
 
 .console-form .choice-options label {
   --key-edge: #2677bc;
@@ -201,4 +206,6 @@
   .console-form :is(.choice-options label, .field-control input) { height: 44px; }
   .console-form p { margin: 1rem auto .5rem; }
   .console-frame .action-button { height: 3.25rem; }
+  .console-form .text-field .field-control { margin-top: .25rem; }
+  .console-form .action-button { margin-top: 1rem; }
 }

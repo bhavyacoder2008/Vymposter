@@ -14,6 +14,12 @@ export function createApp(pool) {
   app.use(express.json({ limit: '16kb' }));
 
   const api = express.Router();
+  api.use((req, res, next) => {
+    if (app.locals.initializing && req.path !== '/health') {
+      return res.status(503).json({ code: 'DB_UNAVAILABLE', message: 'Rooms are starting up.' });
+    }
+    next();
+  });
   registerHealthRoutes(api);
 
   // Keep OPTIONS on this router so origin checks run before Express replies.

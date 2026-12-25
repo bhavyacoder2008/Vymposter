@@ -46,10 +46,13 @@ async function loadRoom(client, sessionId, code, { joining = false } = {}) {
   const room = await rooms.lockRoom(client, code);
   if (!room) throw roomNotFound();
 
-  const players = await participants.listHumanPlayers(client, room.id, sessionId);
-  const me = players.find((player) => player.is_me);
+  const players = await participants.listHumanPlayers(client, room.id);
+  const me = players.find((player) => player.session_id === sessionId);
   if (!me && !joining) throw new ApiError(403, 'NOT_MEMBER', 'Join this room first.');
+  return playerState(room, players, me);
+}
 
+function playerState(room, players, me) {
   const canStart =
     room.status === 'lobby' &&
     me?.id === room.host_id &&
@@ -101,18 +104,13 @@ export async function joinRoom(pool, token, code, displayName) {
 
     const state = await loadRoom(client, sessionId, code, { joining: true });
     const { room, players, me } = state;
-    if (me && ['lobby', 'running'].includes(room.status)) {
-      if (me.connected) return roomView(state);
-      await participants.reconnectPlayer(client, me.id);
-    } else {
-      requireLobby(room);
-      if (players.length >= maxHumans) {
-        throw new ApiError(409, 'ROOM_FULL', 'This room already has eight players.');
-      }
-      await addHuman(client, room.id, sessionId, displayName);
+    if (me && ['lobby', 'running'].includes(room.status)) return roomView(state);
+    requireLobby(room);
+    if (players.length >= maxHumans) {
+      throw new ApiError(409, 'ROOM_FULL', 'This room already has eight players.');
     }
-
-    if (room.status === 'lobby') await rooms.incrementPublicSeq(client, room.id);
+    await addHuman(client, room.id, sessionId, displayName);
+    await rooms.incrementPublicSeq(client, room.id);
     return getRoomView(client, sessionId, code);
   });
 }
@@ -130,14 +128,15 @@ export async function changeRounds(pool, token, code, rounds) {
   });
 }
 
-export async function startRoom(pool, token, code) {
+export async function startRoom(pool, token, code, isOnline) {
   return transaction(pool, async (client) => {
     const sessionId = await requireSession(client, token, { renew: true });
     const state = await loadRoom(client, sessionId, code);
     requireHost(state);
     if (state.room.status === 'running') return roomView(state);
     requireLobby(state.room);
-    if (!state.canStart) {
+    // The last socket may have closed while its presence update is waiting for this lock.
+    if (!state.canStart || !state.players.every((player) => isOnline?.(code, player.id))) {
       throw new ApiError(409, 'ROOM_NOT_READY', 'Start with 3 to 8 players, all connected.');
     }
 
@@ -155,19 +154,58 @@ export async function leaveRoom(pool, token, code) {
     if (room.status === 'running') {
       // Keep the seat for reconnection without publishing a presence event.
       await participants.disconnectPlayer(client, me.id);
-      return;
+      return me.id;
     }
 
     requireLobby(room);
-    const others = players.filter((player) => !player.is_me);
-    if (!others.length) {
-      await rooms.deleteRoom(client, room.id);
-      return;
+    await releaseSeats(client, room, players, new Set([me.id]));
+    return me.id;
+  });
+}
+
+async function releaseSeats(client, room, players, removed) {
+  const remaining = players.filter((player) => !removed.has(player.id));
+  if (!remaining.length) return rooms.deleteRoom(client, room.id);
+
+  const nextHost = remaining.find((player) => player.connected) ?? remaining[0];
+  const hostId = removed.has(room.host_id) ? nextHost.id : room.host_id;
+  await rooms.updateHost(client, room.id, hostId);
+  for (const id of removed) await participants.deleteParticipant(client, id);
+}
+
+export async function authorizeSocket(pool, token, code) {
+  return transaction(pool, async (client) => {
+    const sessionId = await requireSession(client, token, { renew: false });
+    const { me } = await loadRoom(client, sessionId, code);
+    return me.id;
+  });
+}
+
+export async function syncRoom(pool, code, onlineIds) {
+  return transaction(pool, async (client) => {
+    const room = await rooms.lockRoom(client, code);
+    const views = new Map();
+    if (!room) return views;
+
+    // Check the grace period under the room lock before bringing a returning seat online.
+    const stale = room.status === 'lobby' ? await participants.findStaleSeats(client, room.id) : new Set();
+    const changed = await participants.updatePresence(client, room.id, onlineIds);
+    let players = await participants.listHumanPlayers(client, room.id);
+    if (stale.size) {
+      await releaseSeats(client, room, players, stale);
+      players = players.filter((player) => !stale.has(player.id));
+      if (!players.length) return views;
+    } else if (changed && room.status === 'lobby') {
+      await rooms.incrementPublicSeq(client, room.id);
     }
 
-    const nextHost = others.find((player) => player.connected) ?? others[0];
-    const hostId = me.id === room.host_id ? nextHost.id : room.host_id;
-    await rooms.updateHost(client, room.id, hostId);
-    await participants.deleteParticipant(client, me.id);
+    const latest = stale.size || (changed && room.status === 'lobby')
+      ? await rooms.lockRoom(client, code)
+      : room;
+    if (!latest) return views;
+    for (const me of players) {
+      if (me.connected) views.set(me.id, roomView(playerState(latest, players, me)));
+    }
+    return views;
   });
 }

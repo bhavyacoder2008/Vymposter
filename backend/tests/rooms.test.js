@@ -4,14 +4,16 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import { Pool } from 'pg';
+import { WebSocket } from 'ws';
 import { createApp } from '../src/app.js';
+import { attachRealtime } from '../src/realtime/rooms.js';
 import { removeExpired } from '../src/runtime/cleanup.js';
 
 const connectionString = process.env.TEST_DATABASE_URL;
 
 describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATABASE_URL to run' }, () => {
   const schema = 'test_' + randomUUID().replaceAll('-', '');
-  let db, server, base;
+  let db, app, server, base, realtime;
 
   before(async () => {
     db = new Pool({ connectionString, options: '-c search_path=' + schema });
@@ -22,12 +24,15 @@ describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATA
 
   // Each test gets a fresh admission limit, regardless of how many guests earlier tests created.
   beforeEach(async () => {
-    server = createApp(db).listen(0, '127.0.0.1');
+    app = createApp(db);
+    server = app.listen(0, '127.0.0.1');
+    realtime = attachRealtime(server, app);
     await once(server, 'listening');
     base = 'http://127.0.0.1:' + server.address().port + '/api/v1';
   });
 
   afterEach(async () => {
+    await realtime.close();
     if (server) await new Promise((resolve) => server.close(resolve));
   });
 
@@ -64,6 +69,146 @@ describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATA
     return { host, code: data.code, path: '/rooms/' + data.code };
   }
 
+  function socket(cookie, code, options = {}) {
+    const origin = new URL(base).origin;
+    return new WebSocket(origin.replace('http', 'ws') + '/ws?room=' + code, {
+      origin, headers: { cookie }, ...options,
+    });
+  }
+
+  async function connect(cookie, code, options) {
+    const ws = socket(cookie, code, options);
+    ws.on('message', (data) => {
+      const message = JSON.parse(data);
+      assert.equal(message.type, 'room.snapshot');
+      ws.room = message.room;
+    });
+    await nextSnapshot(ws);
+    return ws;
+  }
+
+  async function nextSnapshot(ws) {
+    await once(ws, 'message', { signal: AbortSignal.timeout(3000) });
+    return ws.room;
+  }
+
+  it('checks the origin, cookie, code and membership before upgrading', async () => {
+    const { host, code } = await lobby();
+    const stranger = await guest();
+    for (const [cookie, room, options, expected] of [
+      [host, code, { origin: 'https://other.example' }, 403],
+      ['', code, {}, 401],
+      [host, 'bad', {}, 400],
+      [stranger, code, {}, 403],
+    ]) {
+      await assert.rejects(once(socket(cookie, room, options), 'open'), new RegExp('response: ' + expected));
+    }
+  });
+
+  it('drops an unresponsive socket without removing its seat', async () => {
+    await realtime.close();
+    realtime = attachRealtime(server, app, { heartbeatMs: 250 });
+    const { host, code, path } = await lobby();
+    const ws = await connect(host, code, { autoPong: false });
+    await once(ws, 'close', { signal: AbortSignal.timeout(3000) });
+    await realtime.publish(code);
+    const { data } = await request(host, 'GET', path, undefined, 200);
+    assert.equal(data.players[0].connected, false);
+    const returned = await connect(host, code);
+    assert.equal(returned.room.players[0].isHost, true);
+    assert.equal(returned.room.players[0].connected, true);
+  });
+
+  it('rejects unsupported commands and oversized socket messages', async () => {
+    const { host, code } = await lobby();
+    for (const [message, expected] of [['{', 1007], ['{"type":"room.start"}', 1008], ['x'.repeat(1025), 1009]]) {
+      const ws = await connect(host, code);
+      ws.send(message);
+      const [status] = await once(ws, 'close', { signal: AbortSignal.timeout(3000) });
+      assert.equal(status, expected);
+    }
+  });
+
+  it('sends personalized snapshots only within the room and supports private sync', async () => {
+    const { code, host, path } = await lobby();
+    const first = await connect(host, code);
+    const other = await lobby();
+    const unrelated = await connect(other.host, other.code);
+    const original = unrelated.room;
+    const player = await guest();
+    await request(player, 'POST', path + '/join', { displayName: 'Bear' }, 200);
+    const second = await connect(player, code);
+    const update = nextSnapshot(first);
+    const guestUpdate = nextSnapshot(second);
+    await request(host, 'PATCH', path, { rounds: 7 }, 200);
+    const [a, b] = await Promise.all([update, guestUpdate]);
+    assert.equal(a.rounds, 7);
+    assert.equal(a.publicSeq, b.publicSeq);
+    assert.deepEqual(a.players.map((p) => p.isMe), [true, false]);
+    assert.deepEqual(b.players.map((p) => p.isMe), [false, true]);
+    assert.equal(unrelated.room, original);
+    first.send(JSON.stringify({ type: 'room.sync' }));
+    assert.deepEqual(await nextSnapshot(first), a);
+    assert.equal(second.room, b);
+    const closed = once(second, 'close');
+    await request(player, 'POST', path + '/leave', undefined, 204);
+    assert.equal((await closed)[0], 4001);
+    assert.equal((await request(host, 'GET', path, undefined, 200)).data.players.length, 1);
+  });
+
+  it('holds a seat until the last tab closes and restores it during grace', async () => {
+    const { code, host, path } = await lobby();
+    const player = await guest();
+    await request(player, 'POST', path + '/join', { displayName: 'Owl' }, 200);
+    const first = await connect(player, code);
+    const second = await connect(player, code);
+    const observer = await connect(host, code);
+    first.close();
+    await once(first, 'close');
+    await realtime.publish(code);
+    assert.equal(observer.room.players[1].connected, true);
+    const offline = nextSnapshot(observer);
+    second.close();
+    assert.equal((await offline).players[1].connected, false);
+    const online = nextSnapshot(observer);
+    const returned = await connect(player, code);
+    assert.equal((await online).players[1].connected, true);
+    assert.deepEqual(returned.room.players[1], {
+      displayName: 'Owl', isMe: true, isHost: false, connected: true,
+    });
+  });
+
+  it('releases an absent host after grace, then closes the last empty lobby', async () => {
+    const { code, host, path } = await lobby();
+    const player = await guest();
+    await request(player, 'POST', path + '/join', { displayName: 'Owl' }, 200);
+    const first = await connect(host, code);
+    const second = await connect(player, code);
+    const offline = nextSnapshot(second);
+    first.close();
+    assert.equal((await offline).players[0].connected, false);
+
+    async function expireGrace() {
+      await db.query(
+        `UPDATE participants SET disconnected_at = now() - interval '31 seconds'
+         WHERE room_id = (SELECT id FROM rooms WHERE code = $1) AND disconnected_at IS NOT NULL`,
+        [code],
+      );
+      await realtime.releaseExpiredSeats();
+    }
+    const promoted = nextSnapshot(second);
+    await expireGrace();
+    assert.deepEqual((await promoted).players, [
+      { displayName: 'Owl', isMe: true, isHost: true, connected: true },
+    ]);
+    await request(host, 'GET', path, undefined, 403);
+    second.close();
+    await once(second, 'close');
+    await realtime.publish(code);
+    await expireGrace();
+    await request(player, 'GET', path, undefined, 404);
+  });
+
   it('restores a guest and serializes repeated create requests', async () => {
     const host = await guest();
     const create = () => request(host, 'POST', '/rooms', { displayName: '  Fox ' });
@@ -74,7 +219,7 @@ describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATA
     assert.match(code, /^[A-Z0-9]{6}$/);
     assert.equal(rounds, 5);
     assert.equal(canStart, false);
-    assert.deepEqual(players, [{ displayName: 'Fox', isHost: true, isMe: true, connected: true }]);
+    assert.deepEqual(players, [{ displayName: 'Fox', isHost: true, isMe: true, connected: false }]);
     const resumed = await request(host, 'POST', '/sessions', undefined, 200);
     assert.equal(resumed.cookie.split(';')[0], host);
     assert.deepEqual(resumed.data, { roomCode: code });
@@ -124,12 +269,13 @@ describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATA
   });
 
   it('enforces host permissions, transfers ownership and closes the empty lobby', async () => {
-    const { host, path } = await lobby();
+    const { host, path, code } = await lobby();
     const first = await guest();
     const second = await guest();
     await request(host, 'POST', path + '/start', undefined, 409);
     await request(first, 'POST', path + '/join', { displayName: 'Owl' }, 200);
     await request(second, 'POST', path + '/join', { displayName: 'Cat' }, 200);
+    for (const cookie of [host, first, second]) await connect(cookie, code);
     await request(first, 'PATCH', path, { rounds: 7 }, 403);
     await request(first, 'POST', path + '/start', undefined, 403);
     const updated = await request(host, 'PATCH', path, { rounds: 7 }, 200);
@@ -164,12 +310,14 @@ describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATA
     assert.equal(results.filter((r) => r.status === 200).length, 7);
     const rejected = results.findIndex((r) => r.status === 409);
     assert.equal(results[rejected].data.code, 'ROOM_FULL');
+    await connect(host, code);
+    for (const cookie of guests.filter((_, i) => i !== rejected)) await connect(cookie, code);
     const roster = await request(host, 'GET', path, undefined, 200);
     assert.equal(roster.data.players.length, 8);
     const start = () => request(host, 'POST', path + '/start', undefined, 200);
     const [a, b] = await Promise.all([start(), start()]);
     assert.deepEqual(a.data, b.data);
-    assert.deepEqual(a.data, { code, rounds: 5, phase: 'prepare', status: 'running', publicSeq: 9 });
+    assert.deepEqual(a.data, { code, rounds: 5, phase: 'prepare', status: 'running', publicSeq: 17 });
     const ai = await db.query(
       "SELECT p.id FROM participants p JOIN rooms r ON p.room_id = r.id WHERE r.code = $1 AND kind = 'ai'",
       [code],
@@ -185,14 +333,14 @@ describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATA
     const { host, path, code } = await lobby();
     const owl = await guest();
     await request(owl, 'POST', path + '/join', { displayName: 'Owl' }, 200);
-    await request(await guest(), 'POST', path + '/join', { displayName: 'Bear' }, 200);
-    await db.query(
-      `UPDATE participants SET disconnected_at = now()
-      WHERE room_id = (SELECT id FROM rooms WHERE code = $1) AND display_name = 'Owl'`,
-      [code],
-    );
+    const bear = await guest();
+    await request(bear, 'POST', path + '/join', { displayName: 'Bear' }, 200);
+    await connect(host, code);
+    await connect(bear, code);
     await request(host, 'POST', path + '/start', undefined, 409);
     await request(owl, 'POST', path + '/join', { displayName: 'Owl' }, 200);
+    await request(host, 'POST', path + '/start', undefined, 409);
+    await connect(owl, code);
     await request(host, 'POST', path + '/start', undefined, 200);
   });
 
@@ -205,8 +353,12 @@ describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATA
     const action = method === 'GET' ? 'read' : 'start';
     it(`rejects a room ${action} if the room expires while waiting for the ${lock} lock`, async () => {
       const { host, path, code } = await lobby();
-      await request(await guest(), 'POST', path + '/join', { displayName: 'Owl' }, 200);
-      await request(await guest(), 'POST', path + '/join', { displayName: 'Bear' }, 200);
+      await connect(host, code);
+      for (const displayName of ['Owl', 'Bear']) {
+        const cookie = await guest();
+        await request(cookie, 'POST', path + '/join', { displayName }, 200);
+        await connect(cookie, code);
+      }
       const blocker = await db.connect();
       let pending;
       try {
@@ -246,7 +398,7 @@ describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATA
          FROM rooms WHERE code = $1`,
         [code],
       );
-      assert.deepEqual(rows[0], { status: 'lobby', phase: null, public_seq: '3', expired: true, has_ai: false });
+      assert.deepEqual(rows[0], { status: 'lobby', phase: null, public_seq: '6', expired: true, has_ai: false });
     });
   }
 

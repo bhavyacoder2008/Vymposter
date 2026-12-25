@@ -1,4 +1,4 @@
-export function roomView({ room, players, canStart }) {
+export function roomView({ room, players, me, canStart }) {
   const view = {
     code: room.code,
     status: room.status,
@@ -16,7 +16,7 @@ export function roomView({ room, players, canStart }) {
     players: players.map((player) => ({
       displayName: player.display_name,
       isHost: player.id === room.host_id,
-      isMe: player.is_me,
+      isMe: player.id === me.id,
       connected: player.connected,
     })),
   };

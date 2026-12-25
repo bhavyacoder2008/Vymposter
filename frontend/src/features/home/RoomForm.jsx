@@ -1,52 +1,65 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { ActionButton, ChoiceGroup, TextField } from '../../design-system'
+import { api, errorMessage } from '../room/api.js'
 
-export default function RoomForm({ mode, onClose }) {
+export default function RoomForm({ mode }) {
   const creating = mode === 'create'
-  const [preview, setPreview] = useState(null)
+  const navigate = useNavigate()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const [currentRoom, setCurrentRoom] = useState(null)
+  const controller = useRef(null)
 
-  function handleSubmit(event) {
+  useEffect(() => () => controller.current?.abort(), [])
+
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (pending) return
     const data = new FormData(event.currentTarget)
-    setPreview({
-      code: creating ? 'VYM123' : data.get('code').toUpperCase(),
-      rounds: data.get('rounds'),
-    })
-  }
-
-  if (preview) {
-    return (
-      <div className="space-y-5 text-center text-2xl" role="status">
-        <p>Room code <span className="block text-[min(3rem,10cqw)] leading-none tracking-widest text-sun">{preview.code}</span></p>
-        {creating && <p>Host · {preview.rounds} rounds</p>}
-        <p className="font-sans text-base">You’ll get a random animal name in the lobby.</p>
-        <p className="font-sans text-sm">Local preview only. No multiplayer room was created or joined.</p>
-        <ActionButton onClick={onClose}>Back to Menu</ActionButton>
-      </div>
-    )
+    const displayName = data.get('displayName').trim()
+    if (!displayName) return setError('Enter your display name.')
+    const code = data.get('code')?.toUpperCase()
+    setPending(true)
+    setError('')
+    setCurrentRoom(null)
+    controller.current = new AbortController()
+    const signal = AbortSignal.any([controller.current.signal, AbortSignal.timeout(10000)])
+    try {
+      const session = await api('/sessions', { method: 'POST', signal })
+      if (session.roomCode) {
+        if (session.roomCode === code) return navigate('/room/' + code)
+        setCurrentRoom(session.roomCode)
+        return
+      }
+      const path = creating ? '/rooms' : '/rooms/' + code + '/join'
+      const body = creating ? { displayName, rounds: Number(data.get('rounds')) } : { displayName }
+      const room = await api(path, { method: 'POST', body, signal })
+      navigate('/room/' + room.code)
+    } catch (error) {
+      if (error.name !== 'AbortError') setError(errorMessage(error))
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="console-form">
+    <form onSubmit={handleSubmit} className="console-form" aria-busy={pending}>
+      <TextField label="Display name" name="displayName" required maxLength={24} autoComplete="nickname" />
       {creating ? (
         <ChoiceGroup label="Rounds" name="rounds" options={[3, 5, 7]} defaultValue={5} />
       ) : (
-        <TextField
-          label="Room code"
-          className="uppercase"
-          name="code"
-          placeholder="------"
-          required
-          pattern="[a-zA-Z0-9]+"
-          maxLength={12}
-          title="Enter letters or digits."
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-        />
+        <TextField label="Room code" className="uppercase" name="code" placeholder="------"
+          required pattern="[a-zA-Z0-9]{6}" maxLength={6} title="Enter six letters or digits."
+          autoComplete="off" autoCapitalize="characters" spellCheck={false} />
       )}
-      <p className="font-sans text-sm text-sky-100">Local preview only. Multiplayer isn’t connected yet.</p>
-      <ActionButton type="submit">Preview Room</ActionButton>
+      {currentRoom && (
+        <p role="status">Already playing. <Link className="text-sun underline" to={'/room/' + currentRoom}>Return to {currentRoom}</Link></p>
+      )}
+      {error && <p role="alert" className="font-sans">{error}</p>}
+      <ActionButton type="submit" className="mt-6 disabled:opacity-60" disabled={pending}>
+        {pending ? 'Connecting…' : creating ? 'Create Room' : 'Join Room'}
+      </ActionButton>
     </form>
   )
 }

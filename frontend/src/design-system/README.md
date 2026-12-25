@@ -7,15 +7,15 @@ Start with the [visual guidelines](../../../design-system/README.md) for typogra
 [The app stylesheet](../index.css) loads the Tailwind theme and shared control styles once. Import the components from a feature folder and keep navigation, game state, validation rules and sound in the feature.
 
 ```jsx
-import { ActionButton, ChoiceGroup, Dialog } from '../../design-system'
+import { ActionButton, ChoiceGroup, Dialog, TextField } from '../../design-system'
 
 export default function RoomSetup({ onClose, onSubmit }) {
   return (
     <Dialog title="Create Room" variant="console" onClose={onClose}>
       <form className="console-form" onSubmit={onSubmit}>
+        <TextField label="Display name" name="displayName" required maxLength={24} />
         <ChoiceGroup label="Rounds" name="rounds" options={[3, 5, 7]} defaultValue={5} />
-        <p className="font-sans">Local preview only. Multiplayer isn’t connected yet.</p>
-        <ActionButton type="submit">Preview Room</ActionButton>
+        <ActionButton type="submit" className="mt-6">Create Room</ActionButton>
       </form>
     </Dialog>
   )

@@ -45,7 +45,7 @@ export default function HomeDialog({ panel, settings, onSettingsChange, onClose 
           </label>
         </div>
       )}
-      {isRoom && <RoomForm mode={panel} onClose={onClose} />}
+      {isRoom && <RoomForm mode={panel} />}
     </Dialog>
   )
 }

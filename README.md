@@ -15,7 +15,7 @@ $env:Path += ";C:\Program Files\PostgreSQL\18\bin"
 ```powershell
 Set-Location backend
 npm ci
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Set `DATABASE_URL` in `backend/.env` to your PostgreSQL connection URL. The example uses the local `postgres` role and a database named `vymposter`. URL-encode special characters in the password. Keep credentials out of Git.
@@ -33,6 +33,20 @@ Run `npm run dev` for automatic restarts or `npm start` for a normal start. The 
 
 - [Health](http://localhost:3000/api/v1/health) checks whether Express is responding.
 - [Readiness](http://localhost:3000/api/v1/ready) checks the PostgreSQL connection with `SELECT 1`. It returns HTTP 503 while the database is unavailable.
+
+## Run the live lobby
+
+Keep the backend running. From the repository root in a second terminal, run the frontend.
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite. Create a room, enter a display name and share the six-character code. Use separate browser profiles or devices to test different players. Tabs in the same profile share a seat. The host can change the round count and start when 3–8 players are connected. Starting locks the roster and shows the match preparation screen. The timed round engine is still in development.
+
+Vite proxies `/api` and `/ws` to `http://127.0.0.1:3000`. If your backend runs elsewhere, set `VYMPOSTER_API` in the frontend terminal before running Vite. In production, forward both paths to the same Node process, allow WebSocket upgrades, and serve the React entry point for `/room/:code` on reload.
 
 ## Backend structure
 
@@ -61,7 +75,13 @@ Call `POST /api/v1/sessions` first. Keep the returned HTTP-only cookie for subse
 
 Each guest can occupy one active room. Lobby names must be unique ignoring case and contain 1–24 characters after trimming. The earliest connected guest takes over when the host leaves the lobby. The last departure closes it.
 
-For now, an admitted guest counts as connected until they explicitly leave. Live socket presence and automatic round progression come later. Starting a match returns `running` with phase `prepare` and hides the lobby roster.
+### Live connections
+
+After creating or joining a room, open `/ws?room=ABC123` on the same origin with the guest cookie. The server verifies the origin, session and membership before accepting the connection. HTTP requests still handle all room changes. After each commit, the server sends each connected member their own complete `room.snapshot` containing `room` and `serverNow` in milliseconds. The room has a `publicSeq` counter. Discard older snapshots. Send `{"type":"room.sync"}` to refresh the current view. The server accepts one sync per second and limits each message to 1 KiB.
+
+A lobby seat starts offline until its first socket connects. The server pings every 15 seconds and drops sockets that miss the next heartbeat. When the last tab disconnects, the lobby holds the seat for 30 seconds. Start stays disabled while a seat is offline. Refreshing or reconnecting within that window restores the same seat. After the grace period the server releases the seat and transfers host duties if needed. Explicitly leaving a lobby releases the seat immediately.
+
+Running matches keep disconnected seats until the match ends or expires. During `prepare`, snapshots omit lobby identities and connection changes. A socket closed with code `4001` no longer has a seat on that connection. Other disconnects trigger automatic retries with backoff. Run one backend instance per database. On restart, it marks previously online guests offline so they can reconnect.
 
 Guest sessions last 24 hours from creation or the last successful write. Rooms expire two hours after creation. A successful start gives the room another two hours. If the lobby expires while the start request waits for a database lock, the server returns HTTP 404 (`ROOM_NOT_FOUND`) and rolls back the start.
 
@@ -69,6 +89,8 @@ The server removes expired rooms and unreferenced expired sessions every minute.
 
 Browser writes must come from the same origin. Set `APP_ORIGIN` to the exact public origin (for example, `https://game.example.com`) if a reverse proxy changes the host or protocol. Set `NODE_ENV=production` when serving over HTTPS to enable secure cookies.
 
-## Backend tests
+## Tests
 
 Run `npm test` from `backend/`. To include the PostgreSQL room tests, point `TEST_DATABASE_URL` at a separate test database before running the command. The tests create a randomly named schema from `db/schema.sql` and drop it afterward. Without that variable, the database suite is skipped.
+
+Run `npm test` from `frontend/` for Playwright checks. To include the three-browser lobby test, start the backend against a separate test database with the schema installed, then set `$env:VYMPOSTER_API = 'http://127.0.0.1:3000'` in the frontend terminal. The browser test creates a real room and starts a match.
