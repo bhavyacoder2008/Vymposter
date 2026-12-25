@@ -17,6 +17,10 @@ function alreadySeated() {
   return new ApiError(409, 'ALREADY_IN_ROOM', 'Leave your current room before joining another.');
 }
 
+function roomNotFound() {
+  return new ApiError(404, 'ROOM_NOT_FOUND', 'Room not found or expired.');
+}
+
 function requireLobby(room) {
   if (room.status !== 'lobby') {
     throw new ApiError(409, 'ROOM_CLOSED', 'The lobby is closed.');
@@ -40,7 +44,7 @@ async function addHuman(client, roomId, sessionId, displayName) {
 async function loadRoom(client, sessionId, code, { joining = false } = {}) {
   // Read the roster after locking the room so the last seat can only be claimed once.
   const room = await rooms.lockRoom(client, code);
-  if (!room) throw new ApiError(404, 'ROOM_NOT_FOUND', 'Room not found or expired.');
+  if (!room) throw roomNotFound();
 
   const players = await participants.listHumanPlayers(client, room.id, sessionId);
   const me = players.find((player) => player.is_me);
@@ -138,7 +142,8 @@ export async function startRoom(pool, token, code) {
     }
 
     await participants.insertAI(client, state.room.id);
-    await rooms.markRoomRunning(client, state.room.id);
+    const started = await rooms.markRoomRunning(client, state.room.id);
+    if (!started) throw roomNotFound();
     return getRoomView(client, sessionId, code);
   });
 }

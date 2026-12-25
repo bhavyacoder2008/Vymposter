@@ -10,9 +10,15 @@ export async function findCurrentRoom(client, sessionId) {
 }
 
 export async function lockRoom(client, code) {
+  // A WHERE filter on the locking SELECT can run before the wait for the row lock.
+  // Check database wall time only after PostgreSQL has locked the room.
   const { rows } = await client.query(
-    `SELECT id, code, status, phase, round_count, host_id, public_seq
-     FROM rooms WHERE code = $1 AND expires_at > clock_timestamp() FOR UPDATE`,
+    `WITH locked_room AS MATERIALIZED (
+       SELECT id, code, status, phase, round_count, host_id, public_seq, expires_at
+       FROM rooms WHERE code = $1 FOR UPDATE
+     )
+     SELECT id, code, status, phase, round_count, host_id, public_seq
+     FROM locked_room WHERE expires_at > clock_timestamp()`,
     [code],
   );
   return rows[0];
@@ -44,11 +50,13 @@ export async function updateRounds(client, roomId, rounds) {
 }
 
 export async function markRoomRunning(client, roomId) {
-  await client.query(
+  const { rowCount } = await client.query(
     `UPDATE rooms SET status = 'running', phase = 'prepare', public_seq = public_seq + 1,
-       expires_at = now() + interval '2 hours' WHERE id = $1`,
+       expires_at = clock_timestamp() + interval '2 hours'
+     WHERE id = $1 AND expires_at > clock_timestamp()`,
     [roomId],
   );
+  return rowCount === 1;
 }
 
 export async function deleteRoom(client, roomId) {

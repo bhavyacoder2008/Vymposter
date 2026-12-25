@@ -63,7 +63,9 @@ Each guest can occupy one active room. Lobby names must be unique ignoring case 
 
 For now, an admitted guest counts as connected until they explicitly leave. Live socket presence and automatic round progression come later. Starting a match returns `running` with phase `prepare` and hides the lobby roster.
 
-Guest sessions last 24 hours from creation or the last successful write. Rooms expire two hours after creation, with a fresh two hours on start. The server removes expired rooms and unreferenced expired sessions every minute. Session, room creation and join attempts share a limit of 60 per IP per minute.
+Guest sessions last 24 hours from creation or the last successful write. Rooms expire two hours after creation. A successful start gives the room another two hours. If the lobby expires while the start request waits for a database lock, the server returns HTTP 404 (`ROOM_NOT_FOUND`) and rolls back the start.
+
+The server removes expired rooms and unreferenced expired sessions every minute. Session, room creation and join attempts share a limit of 60 per IP per minute.
 
 Browser writes must come from the same origin. Set `APP_ORIGIN` to the exact public origin (for example, `https://game.example.com`) if a reverse proxy changes the host or protocol. Set `NODE_ENV=production` when serving over HTTPS to enable secure cookies.
 

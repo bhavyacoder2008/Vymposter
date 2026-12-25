@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import { Pool } from 'pg';
 import { createApp } from '../src/app.js';
 import { removeExpired } from '../src/runtime/cleanup.js';
@@ -18,13 +18,20 @@ describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATA
     await db.query('CREATE SCHEMA ' + schema);
     assert.equal((await db.query('SELECT current_schema() AS name')).rows[0].name, schema);
     await db.query(await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8'));
+  });
+
+  // Each test gets a fresh admission limit, regardless of how many guests earlier tests created.
+  beforeEach(async () => {
     server = createApp(db).listen(0, '127.0.0.1');
     await once(server, 'listening');
     base = 'http://127.0.0.1:' + server.address().port + '/api/v1';
   });
 
-  after(async () => {
+  afterEach(async () => {
     if (server) await new Promise((resolve) => server.close(resolve));
+  });
+
+  after(async () => {
     try {
       await db.query('DROP SCHEMA ' + schema + ' CASCADE');
     } finally {
@@ -188,6 +195,60 @@ describe('room API with PostgreSQL', { skip: !connectionString && 'Set TEST_DATA
     await request(owl, 'POST', path + '/join', { displayName: 'Owl' }, 200);
     await request(host, 'POST', path + '/start', undefined, 200);
   });
+
+  const expiryCases = [
+    { method: 'GET', lock: 'room' },
+    { method: 'POST', lock: 'room' },
+    { method: 'POST', lock: 'participants' },
+  ];
+  for (const { method, lock } of expiryCases) {
+    const action = method === 'GET' ? 'read' : 'start';
+    it(`rejects a room ${action} if the room expires while waiting for the ${lock} lock`, async () => {
+      const { host, path, code } = await lobby();
+      await request(await guest(), 'POST', path + '/join', { displayName: 'Owl' }, 200);
+      await request(await guest(), 'POST', path + '/join', { displayName: 'Bear' }, 200);
+      const blocker = await db.connect();
+      let pending;
+      try {
+        await blocker.query(
+          "UPDATE rooms SET expires_at = clock_timestamp() + interval '1 second' WHERE code = $1",
+          [code],
+        );
+        await blocker.query('BEGIN');
+        if (lock === 'participants') {
+          // Allow the roster read but block the following INSERT until the deadline passes.
+          await blocker.query('LOCK TABLE participants IN SHARE MODE');
+        } else {
+          await blocker.query('SELECT id FROM rooms WHERE code = $1 FOR UPDATE', [code]);
+        }
+        pending = request(host, method, method === 'GET' ? path : path + '/start');
+
+        await blocker.query(
+          'SELECT pg_sleep(EXTRACT(EPOCH FROM expires_at - clock_timestamp())) FROM rooms WHERE code = $1',
+          [code],
+        );
+        const waiting = await blocker.query(
+          'SELECT 1 FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))',
+        );
+        assert.ok(waiting.rowCount, 'the request must be blocked when the room expires');
+      } finally {
+        await blocker.query('ROLLBACK');
+        blocker.release();
+      }
+
+      const response = await pending;
+      assert.equal(response.status, 404);
+      assert.equal(response.data.code, 'ROOM_NOT_FOUND');
+      assert.equal(response.cookie, null);
+      const { rows } = await db.query(
+        `SELECT status, phase, public_seq, expires_at <= clock_timestamp() AS expired,
+                EXISTS (SELECT 1 FROM participants WHERE room_id = rooms.id AND kind = 'ai') AS has_ai
+         FROM rooms WHERE code = $1`,
+        [code],
+      );
+      assert.deepEqual(rows[0], { status: 'lobby', phase: null, public_seq: '3', expired: true, has_ai: false });
+    });
+  }
 
   it('rejects expired data before cleanup and removes it afterward', async () => {
     const { host, path, code } = await lobby();
